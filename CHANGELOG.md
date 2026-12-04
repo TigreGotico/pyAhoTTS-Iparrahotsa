@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.1a1](https://github.com/TigreGotico/pyAhoTTS-Iparrahotsa/tree/0.0.1a1) (2026-12-04)
+
+[Full Changelog](https://github.com/TigreGotico/pyAhoTTS-Iparrahotsa/compare/0.0.0a3...0.0.1a1)
+
+**Merged pull requests:**
+
+- fix\(ci\): write step outputs to GITHUB\_OUTPUT, set-output is deprecated [\#10](https://github.com/TigreGotico/pyAhoTTS-Iparrahotsa/pull/10) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.0.0a3](https://github.com/TigreGotico/pyAhoTTS-Iparrahotsa/tree/0.0.0a3) (2026-09-26)
 
 [Full Changelog](https://github.com/TigreGotico/pyAhoTTS-Iparrahotsa/compare/0.0.0a2...0.0.0a3)
