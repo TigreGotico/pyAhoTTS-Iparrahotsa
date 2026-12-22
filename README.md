@@ -1,101 +1,58 @@
-# AhoTTS Iparrahotsa Python
+# pyAhoTTS-Iparrahotsa
 
-[AhoTTS_Iparrahotsa](https://github.com/aholab/AhoTTS_Iparrahotsa) is a text-to-speech
-engine for **Northern (continental) Basque** (the *Iparralde* dialect). It is a
-dialect fork of the classic AhoTTS V1 engine. It includes linguistic processing and a
-voice for Northern Basque. Its acoustic engine is based on `hts_engine`, and it uses
-the AhoCoder vocoder. Aholab Signal Processing Laboratory, at the Bilbao School of
-Engineering (University of the Basque Country), develops AhoTTS.
+<!-- agent-hint
+covers: what pyahotts_iparrahotsa does, how to install it and how to run it
+source: pyahotts_iparrahotsa/__init__.py, setup.py
+generated: no
+verify: python -c "from pyahotts_iparrahotsa import AhoTTS; t=AhoTTS(); assert t.get_phonemes('Hau eta hori.', ipa=True) == [['h', \"'a\", 'w'], ['e', 't', 'a'], ['h', \"'o\", 'ɾ', 'i']] and t.get_phonemes('bürü', ipa=True) == [['b', 'y', 'ʁ', 'y']] and len(t.get_tts('Kaixo!')) > 0"
+see: docs/index.md
+-->
 
-This package is the Northern-dialect counterpart of
-[pyAhoTTS](https://github.com/TigreGotico/pyAhoTTS). The two engines differ:
+`pyahotts_iparrahotsa` is a Python binding for [AhoTTS_Iparrahotsa](https://github.com/aholab/AhoTTS_Iparrahotsa), the text-to-speech engine for Northern (continental) Basque from the Aholab Signal Processing Laboratory, University of the Basque Country (UPV/EHU). It gives you audio and phoneme transcriptions. The engine pronounces `h`, reads `ü` as `/y/` and has a uvular `/ʁ/`. It is for Basque only.
 
-- This engine is **Basque-only** (`eu`). It has no Spanish module.
-- **/h/ is pronounced** here. It is silent in the Southern engine.
-- This engine has **French rounded vowels**: ü (/y/) and ö (/ø/).
-- This engine uses a **uvular r** (SAMPA `R` → IPA ʁ).
-- Input text uses **WINDOWS-1252 (cp1252)** encoding, not ISO-8859-15.
+For Southern Basque and Spanish, use [pyAhoTTS](https://github.com/TigreGotico/pyAhoTTS).
 
 ## Install
 
 ```bash
-pip install pyahotts_iparrahotsa
+uv pip install --prerelease=allow pyahotts_iparrahotsa
 ```
 
-The package bundles `libhtts_x86_64.so`. For other architectures (for example
-`aarch64`), build the library yourself (see below) and pass `lib_path`.
+The wheel holds the engine for Linux `x86_64`, one voice and the dictionary. On another platform, [build `libhtts`](docs/building.md).
 
-## Compile
-
-```bash
-git clone https://github.com/TigreGotico/pyAhoTTS-Iparrahotsa
-cd pyAhoTTS-Iparrahotsa
-mkdir build && cd build
-cmake .. -DCMAKE_POLICY_VERSION_MINIMUM=3.5
-make -j"$(nproc)"
-cp src/libhtts.so ../pyahotts_iparrahotsa/libhtts_$(uname -m).so
-```
-
-> Only `x86_64` is committed. For `aarch64`, run the build above on an `aarch64`
-> host, then commit `libhtts_aarch64.so`.
-
-## Usage
+## Quickstart
 
 ```python
-from pyahotts_iparrahotsa import AhoTTSIparrahotsa  # also exported as AhoTTS
+from pyahotts_iparrahotsa import AhoTTS
 
-tts = AhoTTSIparrahotsa()
-
-audio_bytes = tts.get_tts("Kaixo, ongi etorri!", lang="eu", wav_path="output_eu.wav")
-if audio_bytes:
-    print(f"Generated {len(audio_bytes)} bytes of audio.")
+tts = AhoTTS()
+tts.get_tts("Kaixo, ongi etorri!", wav_path="eu.wav")
+print(tts.get_phonemes("Hau eta hori.", ipa=True))
 ```
 
-## Phonemes (phonetic transcription)
-
-`get_tts` synthesizes audio. `get_phonemes` runs only the linguistic front end:
-number, date, and abbreviation normalization, then grapheme-to-phoneme conversion,
-then syllabification, then lexical stress. It uses the Northern dialect rules
-(`PhTIparralde`) and returns the SAMPA (or IPA) transcription. It exposes the AhoTTS
-linguistic analysis directly, without the acoustic stage.
-
-Full documentation: [`docs/`](docs/README.md).
-
-```python
-from pyahotts_iparrahotsa import AhoTTSIparrahotsa
-
-tts = AhoTTSIparrahotsa()
-
-# one list of phones per word; lexical stress is a leading "'" on the nucleus.
-# note the leading /h/ on "Hau", "hori", "hemen": the Northern feature.
-tts.get_phonemes("Hau eta hori hemen daude.", lang="eu", ipa=True)
-# [['h', "'a", 'w'], ['e', 't', 'a'], ['h', "'o", 'ɾ', 'i'],
-#  ['h', 'e', 'm', "'e", 'n'], ['d', 'a', 'w', 'ð', "'e"]]
-
-tts.get_phonemes("bürü", lang="eu", ipa=True)
-# [['b', 'y', 'ʁ', 'y']]   # French ü = /y/, uvular r = ʁ
+```text
+[['h', "'a", 'w'], ['e', 't', 'a'], ['h', "'o", 'ɾ', 'i']]
 ```
 
-## Related projects
+Give `get_tts` one sentence in each call. [Usage](docs/usage.md#limits) explains why.
 
-- [pyAhoTTS](https://github.com/TigreGotico/pyAhoTTS): the Southern (standard)
-  Basque and Spanish counterpart of this package.
-- [AhoTTS_Iparrahotsa](https://github.com/aholab/AhoTTS_Iparrahotsa): the upstream
-  C/C++ engine this package binds to.
+## Documentation
 
-## LICENSE
+| Page | What you get there |
+| :--- | :--- |
+| [Index](docs/index.md) | The reading order of all pages |
+| [Usage](docs/usage.md) | The class, installation and limits |
+| [Phonemes](docs/phonemes.md) | The phoneme output and the Northern phones |
+| [Architecture](docs/architecture.md) | The binding and the C engine |
+| [Building](docs/building.md) | How to build `libhtts` |
+| [Versions](docs/versions.md) | Which engine this package holds |
+| [Testing](docs/testing.md) | The tests and the golden fixtures |
+| [Licensing](docs/licensing.md) | The licences and the credits |
 
-Read `COPYRIGHT_and_LICENSE_code.txt` and `COPYRIGHT_and_LICENSE_voices.txt`. The
-engine sources use the GPL-3.0+ license. The voice and linguistic data use the
-CC BY-SA 3.0 license.
+## Licence
 
-    Basque (voice models & linguistic data):
-     	Copyright: Aholab Signal Processing Laboratory, University of the Basque Country (UPV/EHU)
-    	License: The files in this package are licensed under a Creative Commons Attribution-ShareAlike 3.0 Unported License.
-    	         http://creativecommons.org/licenses/by-sa/3.0/
+`LICENSE` and `setup.py` declare GPL version 3, the latter as GPL-3.0+. AhoTTS states GPL-3.0+ for the engine and CC BY-SA 3.0 for the voice and linguistic data. See [Licensing](docs/licensing.md).
 
 ## Credits
 
-> Based on the [AhoTTS_Iparrahotsa engine](https://github.com/aholab/AhoTTS_Iparrahotsa)
-> by Aholab (UPV/EHU). The ctypes binding and transcription patch follow
-> [TigreGotico/pyAhoTTS](https://github.com/TigreGotico/pyAhoTTS).
+The engine is by Aholab (UPV/EHU). The `ctypes` binding and the transcription patch follow [pyAhoTTS](https://github.com/TigreGotico/pyAhoTTS).
