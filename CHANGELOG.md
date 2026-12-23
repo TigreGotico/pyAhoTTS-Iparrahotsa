@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.1a2](https://github.com/TigreGotico/pyAhoTTS-Iparrahotsa/tree/0.0.1a2) (2026-12-23)
+
+[Full Changelog](https://github.com/TigreGotico/pyAhoTTS-Iparrahotsa/compare/0.0.1a1...0.0.1a2)
+
+**Merged pull requests:**
+
+- docs: README, docs index, navigation and agent hints [\#14](https://github.com/TigreGotico/pyAhoTTS-Iparrahotsa/pull/14) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.0.1a1](https://github.com/TigreGotico/pyAhoTTS-Iparrahotsa/tree/0.0.1a1) (2026-12-04)
 
 [Full Changelog](https://github.com/TigreGotico/pyAhoTTS-Iparrahotsa/compare/0.0.0a3...0.0.1a1)
