@@ -1,67 +1,49 @@
 # Architecture
 
-pyAhoTTS-Iparrahotsa is a thin `ctypes` binding over the native **`libhtts`**
-library, compiled from the AhoTTS_Iparrahotsa C/C++ sources in `src/`.
+<!-- agent-hint
+covers: how the Python binding and the C engine fit together
+source: pyahotts_iparrahotsa/__init__.py, src/htts_wrapper.cpp
+generated: no
+verify: python -c "import re; t=open('docs/architecture.md').read(); T=''.join(re.findall(r'(?m)^\| (\x60.*?) \|',t)); W=open('src/htts_wrapper.cpp').read(); assert set(re.findall(r'\x60(\w+)(?:\(|\x60)',T))==set(re.findall(r'(?m)^\w[\w* ]*?(\w+)\([^;\n]*\{$',W))"
+see: building.md
+-->
 
+This page is for a person who changes the binding or the engine. The package is a `ctypes` layer over `libhtts`, which is compiled from the sources in `src/`. The engine is for Basque only and has no Spanish sources.
+
+```mermaid
+flowchart LR
+  A[your code] --> B[AhoTTSIparrahotsa] --> C[ctypes] --> D[libhtts]
+  D --> E[linguistic front end] --> F[HTS acoustic engine] --> G[AhoCoder vocoder] --> H[waveform]
+  E --> I[phonemes]
 ```
-your code
-   │  AhoTTSIparrahotsa.get_tts / get_phonemes   (pyahotts_iparrahotsa/__init__.py)
-   ▼
-ctypes  ──►  libhtts.so                          (src/, built via CMake)
-                 │
-                 ├─ linguistic front end (eu_* : normalization, G2P,
-                 │     syllabification, stress, Iparralde rules)  →  utterance of phones
-                 ├─ HTS acoustic engine          →  parameter streams
-                 └─ AhoCoder vocoder             →  waveform
-```
 
-This engine is **Basque-only**. It has no `es_*` (Spanish) sources, unlike pyAhoTTS.
+## Python side
 
-## Python surface (`pyahotts_iparrahotsa/__init__.py`)
+The class loads `libhtts` with `ctypes.cdll`, declares the C prototypes and encodes text as cp1252. It converts the returned `c_short` buffer to NumPy `int16` and writes the WAV file.
 
-`AhoTTSIparrahotsa` loads `libhtts` with `ctypes.cdll`, declares the C prototypes,
-and exposes `get_tts`, `get_phonemes`, and the `SAMPA_TO_IPA` table. It encodes text
-as **cp1252** (the Northern dialect input encoding), converts the returned
-`c_short` sample buffer into a NumPy `int16` array, and writes a WAV file when asked.
-The class is also exported as `AhoTTS`, for API parity.
+## C API
 
-## Exported C API (`src/htts_wrapper.cpp`)
+`src/htts_wrapper.cpp` exports these functions:
 
-| symbol | purpose |
-|---|---|
-| `create_tts(data_path, lang)` | build an engine for Basque (loads `eu_dicc`, `aholab_eu_female`, sets `PhTIparralde=yes`) |
-| `synthesize_text(tts, text, data_path, lang, &samples, &len)` | text → `int16` samples |
-| `transcribe_text(tts, text, data_path, lang) -> char*` | text → SAMPA, one word per line, stress as `'` |
-| `free_samples(short*)` / `free_string(char*)` | free engine-allocated buffers |
-| `destroy_tts(tts)` | free the engine |
+| Function | Effect |
+| :--- | :--- |
+| `create_tts(data_path, lang)` | makes an engine, loads the dictionary, stores the path of the voice and sets `PhTIparralde=yes` |
+| `synthesize_text(tts, text, data_path, lang, &samples, &len)` | text to `int16` samples |
+| `transcribe_text(tts, text, data_path, lang)` | text to SAMPA, one word on each line |
+| `free_samples`, `free_string` | free the buffers of the engine |
+| `destroy_tts(tts)` | frees the engine |
 
-`create_tts` also calls `tts->set("PhTIparralde", "yes")` to enable the Northern
-transcription rules. This is the key difference from pyAhoTTS's wrapper.
+`transcribe_text` runs the linguistic stage and stops before synthesis. The voice models load at the first synthesis (`HTS_U2W::xinput` in `src/hts.cpp`), so none loads on this path, and the destructor clears the HTS engine only when synthesis initialized it. The transcription patch (`pho2sampa`, `transcribe_*`) is the one of pyAhoTTS.
 
-## The transcription path
+## Data
 
-`transcribe_text` reuses the engine's linguistic stage and stops before acoustic
-synthesis. It runs `input_multilingual`, then walks the resolved utterance with
-`HTS_U2W::pho2sampa`, emitting canonical SAMPA per phone (`phone_tosampa`), one word
-per line, with stress as a leading `'`. Because this path loads no voice models, the
-destructor guards `HTS_Engine_clear` with an "engine initialized" flag. Without the
-guard, transcribing (or merely creating an engine) and then destroying it would free
-uninitialized pointers.
-
-These transcription additions (`pho2sampa`, `transcribe_do_next_sentence`,
-`transcribe_next`, the destructor guard, and the `htts_wrapper.cpp` C API) are the
-same patch applied to pyAhoTTS, ported onto the Iparrahotsa engine sources.
-
-## Data layout (`data_tts/`)
-
-```
+```text
 data_tts/
-  dicts/   eu_dicc.dic                  # Northern Basque dictionary
-  voices/  aholab_eu_female/            # HTS voice model
+  dicts/   eu_dicc.dic
+  voices/  aholab_eu_female/
 ```
 
-`data_path` defaults to the packaged `data_tts`. Override it to point at custom
-dictionaries or voices.
+Set `data_path` to use another dictionary or voice.
 
 ---
-[← Phonemes](phonemes.md) · [Home](README.md) · [Building libhtts →](building.md)
+[← Phonemes](phonemes.md) · [Home](index.md) · [Building →](building.md)

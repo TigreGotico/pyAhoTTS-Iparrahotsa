@@ -1,84 +1,83 @@
-# Usage
+# Synthesize speech and transcribe text
 
-A single class, `AhoTTSIparrahotsa`, exposes everything. It is also exported as
-`AhoTTS`, for API parity with pyAhoTTS.
+<!-- agent-hint
+covers: how to install the package, how to call the class and what fails
+source: pyahotts_iparrahotsa/__init__.py, setup.py
+generated: no
+verify: python -c "import re,sys,subprocess as s,textwrap as w; d=__import__('tempfile').TemporaryDirectory(); t=open(sys.argv[1]).read(); b=lambda k: ''.join(w.dedent(x) for x in re.findall(r'^ *\x60{3}'+k+r'\n(.*?)^ *\x60{3}',t,re.S|re.M)); f=lambda p: p.stdout+'FAILED'*bool(p.returncode); r=lambda *c: f(s.run(c,capture_output=True,text=True,cwd=d.name)); sys.exit(r(sys.executable,'-c',b('python'))!=b('text') or any(r('bash','-c',c).split()!=re.sub('(?m)^# ','',o).split() for c,o in re.findall(r'(?m)^(\w.*)\n((?:# .*\n)+)',b('bash'))))" docs/usage.md
+see: phonemes.md
+-->
+
+All functions are on one class, `AhoTTSIparrahotsa`, which is also exported as `AhoTTS`.
+
+## Example
 
 ```python
 from pyahotts_iparrahotsa import AhoTTSIparrahotsa
 
 tts = AhoTTSIparrahotsa()
+tts.get_tts("Kaixo, ongi etorri!", wav_path="eu.wav")
+print(tts.get_phonemes("Hau eta hori."))
+print(tts.get_phonemes("bürü", ipa=True))
+```
+
+```text
+[['h', "'a", 'w'], ['e', 't', 'a'], ['h', "'o", 'r', 'i']]
+[['b', 'y', 'ʁ', 'y']]
+```
+
+## Install
+
+```bash
+uv pip install --prerelease=allow pyahotts_iparrahotsa
+```
+
+The one dependency is `numpy`. The wheel holds `libhtts` for Linux `x86_64`, the voice `aholab_eu_female` and the dictionary `eu_dicc.dic`. On another platform, such as `aarch64`, [build `libhtts`](building.md) and pass `lib_path`.
+
+To install from source:
+
+```bash
+git clone https://github.com/TigreGotico/pyAhoTTS-Iparrahotsa
+cd pyAhoTTS-Iparrahotsa
+uv venv
+uv pip install --prerelease=allow -e '.[test]'
 ```
 
 ## `AhoTTSIparrahotsa(lib_path=None, data_path=...)`
 
-| arg | default | meaning |
-|---|---|---|
-| `lib_path` | bundled `libhtts_<machine>.so` | path to the native library; override for unbundled architectures |
-| `data_path` | `<package>/data_tts` | directory holding `dicts/` and `voices/` |
+| Argument | Default | Effect |
+| :--- | :--- | :--- |
+| `lib_path` | the packaged `libhtts_<machine>.so` | the engine library. `<machine>` is `platform.machine()`. |
+| `data_path` | the packaged `data_tts` | the directory with `dicts/` and `voices/` |
 
-The underlying engine instance is created lazily. This engine supports only Basque
-(`eu`).
+The first call creates the engine.
 
-## Synthesis — `get_tts(text, lang="eu", wav_path=None) -> bytes`
+## `get_tts(text, lang="eu", wav_path=None)`
 
-Generates speech and returns raw **16-bit mono PCM @ 16 kHz** bytes. If you pass
-`wav_path`, the method also writes a WAV file.
-
-```python
-audio = tts.get_tts("Kaixo, ongi etorri!", lang="eu", wav_path="eu.wav")
-print(len(audio), "bytes")          # empty bytes on failure
-```
-
-- `lang`: `"eu"` (Northern Basque) is the only supported language.
-- The method returns `b""` if synthesis fails. It never raises for empty output.
-
-### Numpy / custom playback
-
-The bytes are little-endian `int16`:
+It returns raw 16-bit mono PCM at 16 kHz as `bytes`. With `wav_path`, it also writes a WAV file. It returns `b""` when the engine gives no samples.
 
 ```python
 import numpy as np
+
 samples = np.frombuffer(tts.get_tts("Kaixo!"), dtype=np.int16)
+print(samples.dtype)
 ```
 
-## Phonemization — `get_phonemes(text, lang="eu", ipa=False) -> list[list[str]]`
-
-Runs **only the linguistic front end** (normalization, then grapheme-to-phoneme
-conversion, then syllabification, then lexical stress) with the Northern dialect
-rules (`PhTIparralde`) enabled. It returns the phonetic transcription, with no audio
-synthesis.
-
-```python
-tts.get_phonemes("Hau eta hori.", lang="eu")
-# [['h', "'a", 'w'], ['e', 't', 'a'], ['h', "'o", 'r', 'i']]
-
-tts.get_phonemes("bürü", lang="eu", ipa=True)
-# [['b', 'y', 'ʁ', 'y']]   # French ü = /y/, uvular r = ʁ
+```text
+int16
 ```
 
-- The method returns **one list of phones per word**, in order.
-- **Lexical stress** appears as a leading `'` on the stressed phone.
-- `ipa=False` returns SAMPA phones; `ipa=True` returns IPA through the
-  [`SAMPA_TO_IPA`](phonemes.md) table.
-- The method returns `[]` if transcription fails.
+## `get_phonemes(text, lang="eu", ipa=False)`
 
-Number, date, and abbreviation **normalization happens inside the engine**, so
-digits and abbreviations expand before phonemization.
+It returns one list of phones for each word, and it makes no audio. A `'` before a phone marks stress. The engine expands numbers and abbreviations before the transcription. The function returns `[]` when the engine gives no result. See [Phonemes](phonemes.md).
 
-See [Phonemes](phonemes.md) for the phone inventory and the SAMPA-to-IPA mapping.
+The binding encodes the text as WINDOWS-1252. A character outside that set becomes `?`. The letter `ö` is in the set, but the engine reads it as `o`.
 
-## Languages & voices
+## Limits
 
-| lang | dictionary | bundled voice |
-|---|---|---|
-| `eu` | `data_tts/dicts/eu_dicc` | `aholab_eu_female` |
-
-## Text encoding
-
-The binding encodes input text to **WINDOWS-1252 (cp1252)** before it reaches the
-engine. The Northern dialect README specifies this encoding, not ISO-8859-15 as in
-the Southern engine. This matters for French accented characters (ü, ö, û, ñ).
-Characters outside cp1252 get replaced.
+- **Give `get_tts` one sentence in each call.** With two or more sentences, it returns the audio of the first sentence only. The rest stays in the engine, and a later call returns it instead of its own audio.
+- **`get_phonemes` can leave text in the engine too.** This happens when no word comes before a sentence mark, an emoji or another character that the engine cannot read, as in `? bai`. The call returns `[]`, and the next call returns `bai` instead of its own text. Remove such characters from the start of the text.
+- **`lang` must be `eu`.** Another value ends the Python process.
 
 ---
-[← Installation](installation.md) · [Home](README.md) · [Phonemes →](phonemes.md)
+[Home](index.md) · [Phonemes →](phonemes.md)

@@ -1,41 +1,23 @@
-# Versions & source of truth
+# Which engine this package holds
 
-Aholab (UPV/EHU) develops AhoTTS upstream. `AhoTTS_Iparrahotsa` is a **dialect fork**
-of the classic AhoTTS V1 engine that targets **Northern (continental) Basque**
-(Iparralde) instead of the Southern standard.
+<!-- agent-hint
+covers: which AhoTTS engine the package holds and when to use it
+source: src/, test/fixtures/iparrahotsa_golden_eu.json
+generated: no
+verify: python -m pytest -q -p no:cacheprovider test/test_e2e.py::test_phonemes_match_golden
+see: testing.md
+-->
 
-**The upstream AhoTTS source repositories are the source of truth.**
-`pyahotts_iparrahotsa` is *our* binding: it wraps a build of the Iparrahotsa engine
-and is validated against it (see [Testing](testing.md)). It is not itself the
-reference.
+This page tells you whether this package or pyAhoTTS fits your task.
 
-## The lineage
+The package holds [AhoTTS_Iparrahotsa](https://github.com/aholab/AhoTTS_Iparrahotsa), a Northern Basque fork of the original AhoTTS engine. It differs from the Southern engine in its rules, its dictionary and its input encoding.
 
-| | Release | Upstream source | Notes |
-|---|---|---|---|
-| **V1 (South)** | Original AhoTTS | [ekaitz-zarraga/AhoTTS](https://github.com/ekaitz-zarraga/AhoTTS) (= [aholab/AhoTTS](https://github.com/aholab/AhoTTS) before its Dec-2025 rewrite) | Classic linguistic front end; Basque + Spanish; /h/ silent. Wrapped by [pyAhoTTS](https://github.com/TigreGotico/pyAhoTTS). |
-| **V1 (North)** | AhoTTS_Iparrahotsa | [aholab/AhoTTS_Iparrahotsa](https://github.com/aholab/AhoTTS_Iparrahotsa) | Same V1 engine structure, Northern dialect: Basque-only, /h/ pronounced, French vowels (ü/ö), uvular r. **This is what this package bundles.** |
+| Package | Engine | Languages |
+| :--- | :--- | :--- |
+| `pyahotts_iparrahotsa` | AhoTTS_Iparrahotsa | Northern Basque |
+| [pyAhoTTS](https://github.com/TigreGotico/pyAhoTTS) | AhoTTS, as in [ekaitz-zarraga/AhoTTS](https://github.com/ekaitz-zarraga/AhoTTS) | Southern Basque, Spanish |
 
-The two share the same engine architecture and the same transcription patch
-(`pho2sampa`, `transcribe_*`). They differ in the linguistic rules
-(`PhTIparralde=yes`), the dictionary (`eu_dicc`), and the input encoding
-(WINDOWS-1252).
-
-## What this package provides
-
-`pyahotts_iparrahotsa` bundles and exposes the **Northern dialect** engine. Its
-`get_phonemes` and `get_tts` reproduce that engine's behavior, locked down by golden
-[end-to-end tests](testing.md), so the bundled binding cannot silently drift from the
-upstream source.
-
-## Picking a version
-
-- To synthesize or phonemize **Northern Basque**, use this package.
-- For Southern / standard Basque (or Spanish), use
-  [pyAhoTTS](https://github.com/TigreGotico/pyAhoTTS) instead.
-- To produce phonemes for a **specific pretrained model**, use the release that
-  model was trained with. Matching the wrong dialect or release yields
-  out-of-distribution input.
+If your phonemes must match a voice model, use the engine that the model was trained with. Another dialect or release gives input that the model did not see.
 
 ---
-[← Building libhtts](building.md) · [Home](README.md) · [Testing →](testing.md)
+[← Building](building.md) · [Home](index.md) · [Testing →](testing.md)

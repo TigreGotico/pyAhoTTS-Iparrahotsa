@@ -1,78 +1,54 @@
-# Phonemes (phonetic transcription)
+# Phoneme transcription
 
-`get_phonemes()` exposes the AhoTTS_Iparrahotsa linguistic front end as phonemes,
-without synthesizing audio. You can use it as a standalone grapheme-to-phoneme (G2P)
-component.
+<!-- agent-hint
+covers: the format of get_phonemes and the Northern phones
+source: pyahotts_iparrahotsa/__init__.py, src/htts_wrapper.cpp
+generated: no
+verify: python -c "import re,sys,subprocess as s,textwrap as w; t=open(sys.argv[1]).read(); b=lambda k: ''.join(w.dedent(x) for x in re.findall(r'^ *\x60{3}'+k+r'\n(.*?)^ *\x60{3}',t,re.S|re.M)); f=lambda p: p.stdout+'FAILED'*bool(p.returncode); r=lambda *c: f(s.run(c,capture_output=True,text=True)); sys.exit(r(sys.executable,'-c',b('python'))!=b('text') or any(r('bash','-c',c).split()!=re.sub('(?m)^# ','',o).split() for c,o in re.findall(r'(?m)^(\w.*)\n((?:# .*\n)+)',b('bash'))))" docs/phonemes.md
+see: architecture.md
+-->
+
+`get_phonemes()` runs the linguistic front end only, with the Northern rules (`PhTIparralde`), so you can use it as a grapheme-to-phoneme step.
+
+## Example
 
 ```python
-from pyahotts_iparrahotsa import AhoTTSIparrahotsa, SAMPA_TO_IPA
-tts = AhoTTSIparrahotsa()
-tts.get_phonemes("Hau eta hori.", lang="eu", ipa=True)
-# [['h', "'a", 'w'], ['e', 't', 'a'], ['h', "'o", 'ɾ', 'i']]
+from pyahotts_iparrahotsa import AhoTTS
+
+tts = AhoTTS()
+print(tts.get_phonemes("Hau eta hori.", ipa=True))
+```
+
+```text
+[['h', "'a", 'w'], ['e', 't', 'a'], ['h', "'o", 'ɾ', 'i']]
 ```
 
 ## Output format
 
-- A **list of words**; each word is a **list of phone tokens** in order.
-- **Lexical stress** appears as a leading `'` on the stressed nucleus (for example `"'o"`).
-- Phones are **SAMPA** by default, or **IPA** when you pass `ipa=True`.
+- The result is a list of words. Each word is a list of phones in order.
+- A leading `'` marks the stressed vowel.
+- The phones are SAMPA, or IPA with `ipa=True`. Pauses are not in the output.
 
-## How it is produced
+The engine normalizes the text, converts graphemes to phonemes, makes syllables, assigns stress and names each phone with its own SAMPA table.
 
-Internally, the engine runs the full linguistic pipeline with the Northern dialect
-(`PhTIparralde`) rules, and reads the transcription off the resolved utterance:
+## Northern phones
 
+| SAMPA | IPA | Where it comes from |
+| :--- | :--- | :--- |
+| `h` | `h` | the letter `h`, also at the start of a word |
+| `y` | `y` | the letter `ü` (there is no such phone for `ö`: `böré` gives `b o ʁ 'e`) |
+| `R` | `ʁ` | a strong or final `r`, apart from the tap `r` |
+| `a~` `e~` `o~` | `ã` `ẽ` `õ` | nasal vowels of some French names, such as `Olympique` |
+
+## SAMPA to IPA
+
+`ipa=True` maps each phone through `SAMPA_TO_IPA` and keeps the stress mark. Print the full table with this command:
+
+```bash
+python -c "from pyahotts_iparrahotsa import SAMPA_TO_IPA; print(SAMPA_TO_IPA)"
 ```
-text
- → normalization (numbers, dates, abbreviations)
- → grapheme-to-phoneme (Iparralde rules: /h/ pronounced, ü→/y/, ö→/ø/, uvular r)
- → syllabification
- → lexical stress assignment
- → SAMPA phone names (canonical, from the engine's phone table)
-```
 
-The native side walks the utterance one word at a time. It emits the canonical SAMPA
-for each phone through the engine's `phone_tosampa` table, with `'` prefixed on
-stressed nuclei. Pause and silence phones are dropped; word boundaries separate the
-lists.
-
-## Northern dialect phones
-
-The Iparralde rules surface phones absent from, or different in, the Southern V1
-engine:
-
-| SAMPA | IPA | feature |
-|---|---|---|
-| `h` | h | /h/ is **pronounced** (word-initial `h` is silent in the South) |
-| `y` | y | French rounded vowel, written **ü** |
-| `Y` | ø | French rounded vowel, written **ö** (engine phone `PH_2`) |
-| `R` | ʁ | **uvular** r (distinct from the tap `r` and trill `rr`) |
-| `a~` `e~` `o~` | ã ẽ õ | nasal vowels |
-
-## SAMPA → IPA
-
-When you pass `ipa=True`, the method maps each phone through `SAMPA_TO_IPA`
-(importable from `pyahotts_iparrahotsa`). The base mapping matches the one shipped
-with the Aholab phonemizer, extended with the Northern phones above:
-
-| SAMPA | IPA | | SAMPA | IPA | | SAMPA | IPA |
-|---|---|---|---|---|---|---|---|
-| `g` | ɡ | | `tS` | tʃ | | `ts\`` | tʂ |
-| `B` | β | | `D` | ð | | `G` | ɣ |
-| `T` | θ | | `s\`` | ʂ | | `S` | ʃ |
-| `J` | ɲ | | `L` | ʎ | | `r` | ɾ |
-| `rr` | r | | `R` | ʁ | | `h` | h |
-| `y` | y | | `Y` | ø | | `jj` | ʝ |
-
-(Full table in `pyahotts_iparrahotsa.SAMPA_TO_IPA`.) Stress marks carry across the
-conversion.
-
-## Notes & limitations
-
-- The transcription reflects the **bundled engine version**; the [golden tests](testing.md)
-  pin its behavior.
-- AhoTTS is the *engine*. If you need a pure-Python, dependency-free G2P that matches
-  a specific AhoTTS version, see the companion port project.
+The base table matches the one of the [arrandi phonemizer](https://huggingface.co/spaces/arrandi/phonemizer-eus-esp). The [tests](testing.md) hold the output of this package.
 
 ---
-[← Usage](usage.md) · [Home](README.md) · [Architecture →](architecture.md)
+[← Usage](usage.md) · [Home](index.md) · [Architecture →](architecture.md)
