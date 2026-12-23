@@ -15,10 +15,10 @@ This package is a Python wrapper over a C++ engine, a voice and a dictionary. Th
 | AhoTTS_Iparrahotsa engine (`src/`, compiled to `libhtts`) and the AhoCoder vocoder | GPL-3.0+ | `COPYRIGHT_and_LICENSE_code.txt` | `GPL-3.0+` |
 | `hts_engine`, a part of the engine | modified BSD | `COPYRIGHT_and_LICENSE_code.txt` | `Modified BSD (Compatible with GNU GPL)` |
 | Voice and linguistic data (`data_tts/`) | CC BY-SA 3.0 | `COPYRIGHT_and_LICENSE_voices.txt` | `Creative Commons Attribution-ShareAlike 3.0 Unported License` |
-| Python wrapper and package metadata | GPL-3.0+ | `setup.py` | `GNU General Public License v3 or later (GPLv3+)` |
+| Package metadata | GPL-3.0+ | `setup.py` | `GNU General Public License v3 or later (GPLv3+)` |
 | Repository | GPL version 3 | `LICENSE` | `Version 3, 29 June 2007` |
 
-No file gives the Python wrapper (`pyahotts_iparrahotsa/__init__.py`) a licence of its own. The package links the GPL-3.0+ engine and ships the CC BY-SA 3.0 data, and `LICENSE` and `setup.py` name only the GPL.
+MIT is meant for the Python wrapper (`pyahotts_iparrahotsa/__init__.py` and the packaging): you may reuse that code under MIT. No licence file states these terms. The compiled package links the GPL-3.0+ engine and ships the CC BY-SA 3.0 data, and `LICENSE` and `setup.py` name only the GPL, so the GPL-3.0+ governs its redistribution.
 
 ## Credits
 
