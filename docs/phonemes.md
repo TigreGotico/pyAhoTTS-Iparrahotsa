@@ -4,7 +4,7 @@
 covers: the format of get_phonemes and the Northern phones
 source: pyahotts_iparrahotsa/__init__.py, src/htts_wrapper.cpp
 generated: no
-verify: python -c "from pyahotts_iparrahotsa import AhoTTS, SAMPA_TO_IPA; assert SAMPA_TO_IPA['R'] == 'ʁ' and AhoTTS().get_phonemes('Hau eta hori.', ipa=True) == [['h', \"'a\", 'w'], ['e', 't', 'a'], ['h', \"'o\", 'ɾ', 'i']]"
+verify: python -c "import re,sys,subprocess as s,textwrap as w; t=open(sys.argv[1]).read(); b=lambda k: ''.join(w.dedent(x) for x in re.findall(r'^ *\x60{3}'+k+r'\n(.*?)^ *\x60{3}',t,re.S|re.M)); f=lambda p: p.stdout+'FAILED'*bool(p.returncode); r=lambda *c: f(s.run(c,capture_output=True,text=True)); sys.exit(r(sys.executable,'-c',b('python'))!=b('text') or any(r('bash','-c',c).split()!=re.sub('(?m)^# ','',o).split() for c,o in re.findall(r'(?m)^(\w.*)\n((?:# .*\n)+)',b('bash'))))" docs/phonemes.md
 see: architecture.md
 -->
 
@@ -36,7 +36,7 @@ The engine normalizes the text, converts graphemes to phonemes, makes syllables,
 | SAMPA | IPA | Where it comes from |
 | :--- | :--- | :--- |
 | `h` | `h` | the letter `h`, also at the start of a word |
-| `y` | `y` | the letter `ü` |
+| `y` | `y` | the letter `ü` (there is no such phone for `ö`: `böré` gives `b o ʁ 'e`) |
 | `R` | `ʁ` | a strong or final `r`, apart from the tap `r` |
 | `a~` `e~` `o~` | `ã` `ẽ` `õ` | nasal vowels of some French names, such as `Olympique` |
 

@@ -4,7 +4,7 @@
 covers: how to compile the engine library and where to put it
 source: CMakeLists.txt, src/CMakeLists.txt, pyahotts_iparrahotsa/__init__.py
 generated: no
-verify: grep -q 'libhtts_{platform.machine()}.so' pyahotts_iparrahotsa/__init__.py && test -f pyahotts_iparrahotsa/libhtts_x86_64.so
+verify: python -c "import re,glob; t=open('docs/building.md').read(); S=re.search(r'[c]ompiled librar.*? for (.*?)\.',t)[1]; assert set(re.findall(r'\x60(\w+)\x60',S))=={re.search(r'libhtts_(\w+).so',f)[1] for f in glob.glob('pyahotts_iparrahotsa/*.so')} and 'pyahotts_iparrahotsa/libhtts_\x24(uname -m).so' in t and 'libhtts_{platform.machine()}.so' in open('pyahotts_iparrahotsa/__init__.py').read() and re.search(r'add_library\(htts +SHARED',open('src/CMakeLists.txt').read())"
 see: architecture.md
 -->
 
@@ -29,7 +29,7 @@ The repository holds a compiled library for `x86_64`. Build `libhtts` for anothe
 
 For a platform without a packaged library, pass the path:
 
-```python
+```py
 from pyahotts_iparrahotsa import AhoTTS
 
 tts = AhoTTS(lib_path="/path/to/libhtts.so")
