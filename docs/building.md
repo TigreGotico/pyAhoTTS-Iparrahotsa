@@ -1,44 +1,39 @@
-# Building libhtts
+# Build libhtts
 
-The native library is built from the C/C++ sources in `src/` with CMake. A prebuilt
-`libhtts_x86_64.so` is committed under `pyahotts_iparrahotsa/` and shipped in the
-wheel; you only need to build when porting to a new architecture (e.g. `aarch64`) or
-changing the engine.
+<!-- agent-hint
+covers: how to compile the engine library and where to put it
+source: CMakeLists.txt, src/CMakeLists.txt, pyahotts_iparrahotsa/__init__.py
+generated: no
+verify: python -c "import re,glob; t=open('docs/building.md').read(); S=re.search(r'[c]ompiled librar.*? for (.*?)\.',t)[1]; assert set(re.findall(r'\x60(\w+)\x60',S))=={re.search(r'libhtts_(\w+).so',f)[1] for f in glob.glob('pyahotts_iparrahotsa/*.so')} and 'pyahotts_iparrahotsa/libhtts_\x24(uname -m).so' in t and 'libhtts_{platform.machine()}.so' in open('pyahotts_iparrahotsa/__init__.py').read() and re.search(r'add_library\(htts +SHARED',open('src/CMakeLists.txt').read())"
+see: architecture.md
+-->
 
-## Build
+The repository holds a compiled library for `x86_64`. Build `libhtts` for another platform, such as `aarch64`, or after a change in `src/`.
 
-```bash
-mkdir build && cd build
-cmake .. -DCMAKE_POLICY_VERSION_MINIMUM=3.5    # the flag is needed on CMake >= 4
-make -j"$(nproc)"
-# result: build/src/libhtts.so
+## Steps
+
+1. Configure and build. CMake 4 and later need the policy flag.
+
+   ```bash
+   mkdir build && cd build
+   cmake .. -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+   make -j"$(nproc)"
+   ```
+
+2. The library is `build/src/libhtts.so`.
+3. To put it in the package, copy it to the name of your machine:
+
+   ```bash
+   cp src/libhtts.so ../pyahotts_iparrahotsa/libhtts_$(uname -m).so
+   ```
+
+For a platform without a packaged library, pass the path:
+
+```py
+from pyahotts_iparrahotsa import AhoTTS
+
+tts = AhoTTS(lib_path="/path/to/libhtts.so")
 ```
 
-Install it into the package for your architecture:
-
-```bash
-cp src/libhtts.so ../pyahotts_iparrahotsa/libhtts_$(uname -m).so
-```
-
-The top-level `CMakeLists.txt` builds `libhtts` from `src/CMakeLists.txt` and
-installs the `data_tts` tree.
-
-## Per-architecture notes
-
-- `uname -m` selects the bundled library at runtime (`libhtts_<machine>.so`).
-- **Only `x86_64` is committed.** `aarch64` (and others) must be built locally — run
-  the build above on the target and commit `libhtts_aarch64.so`, or pass
-  `AhoTTSIparrahotsa(lib_path=...)` at runtime.
-- **When you change the C sources, rebuild *every* shipped architecture**, not just
-  the host one — otherwise the other arch's bundled `.so` goes stale.
-
-## Exported symbols
-
-The build exposes the C API consumed by the Python binding — see
-[Architecture](architecture.md): `create_tts`, `synthesize_text`,
-`transcribe_text`, `free_samples`, `free_string`, `destroy_tts`.
-
-## Regenerating phoneme golden fixtures
-
-If an engine change legitimately alters transcriptions, regenerate the e2e golden
-fixtures from a **verified** build and review the diff — see [Testing](testing.md).
+---
+[← Architecture](architecture.md) · [Home](index.md) · [Versions →](versions.md)
